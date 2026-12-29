@@ -478,6 +478,23 @@ describe('#parseAddress', function() {
         expect(result).to.not.have.property("zipCodePlusFour");
     });
     
+    ['Café Mayor', 'Winston-Salem', 'Chemin Saint-Jean', 'Rue Sainte-Catherine Ouest', 'Café', 'Cafe\u0301'].forEach(function(name) {
+        it('should keep the complete street name without a suffix in ' + name, function() {
+            var address = '100 ' + name + ', Boston, MA 02101';
+            var result = addresser.parseAddress(address);
+            expect(result.streetName).to.equal(name);
+            expect(result.addressLine1).to.equal('100 ' + name);
+            expect(result.formattedAddress).to.equal(address);
+            expect(result).to.not.have.property('streetSuffix');
+        });
+    });
+
+    it('should keep the unit separate after a hyphenated name without a suffix', function() {
+        var result = addresser.parseAddress('100 Winston-Salem Unit 101, Boston, MA 02101');
+        expect(result.streetName).to.equal('Winston-Salem');
+        expect(result.addressLine2).to.equal('Unit 101');
+    });
+
     it('should parse a street address without a normal suffix and 2nd address line like 123 Texas Gold Unit 101', function() {
         var result = addresser.parseAddress("12939 Texas Gold Unit 101, San Antonio, TX 78253");
         expect(result.streetNumber).to.equal("12939");

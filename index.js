@@ -235,7 +235,8 @@ module.exports = {
       var rePO = new RegExp('(P\\.?O\\.?|POST\\s+OFFICE)\\s+(BOX|DRAWER)\\s\\w+', 'i');
       var reAveLetter = new RegExp('\.\*\\b(ave.?|avenue)\.\*\\b[a-zA-Z]\\b', 'i');
       var reCountyRoad = new RegExp('^(\\d+[a-z]?)\\s+((?:county\\s+road)|(?:co\\s+rd)|(?:state\\s+route)|(?:state\\s+rte)|(?:state\\s+highway)|(?:state\\s+hwy))\\s+(\\d+[a-z]?)$', 'i');
-      var reNoSuffix = new RegExp('\\b\\d+[a-z]?\\s[a-zA-Z0-9_ ]+\\b', 'i');
+      // A trailing word boundary would drop a final accented letter or combining mark.
+      var reNoSuffix = new RegExp('\\b\\d+[a-z]?\\s[\\p{L}\\p{M}0-9_]+(?:[ -][\\p{L}\\p{M}0-9_]+)*', 'iu');
       if (streetString.match(reCountyRoad)) {
         var countyRoadMatch = streetString.match(reCountyRoad);
         // Keep route/highway-style names as full street names for rural routes.
