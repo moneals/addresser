@@ -932,6 +932,41 @@ describe('#parseAddress', function() {
         expect(result).to.not.have.property("zipCodePlusFour");
     });
     
+    [
+        ['3908', 'Boul St-Laurent', 'H2W 1Y2'],
+        ['100', 'Avenue du Parc', 'H2W 1Y2'],
+        ['742', 'Avenue Mont-Royal', 'H2J 1W9']
+    ].forEach(function(parts) {
+        it('should keep a leading street type in Quebec for ' + parts[1], function() {
+            var line = parts[0] + ' ' + parts[1];
+            var address = line + ', Montreal, QC ' + parts[2];
+            var result = addresser.parseAddress(address);
+            expect(result.streetNumber).to.equal(parts[0]);
+            expect(result.streetName).to.equal(parts[1]);
+            expect(result.addressLine1).to.equal(line);
+            expect(result.formattedAddress).to.equal(address);
+            expect(result).to.not.have.property('streetSuffix');
+            expect(result).to.not.have.property('addressLine2');
+        });
+    });
+
+    it('should separate the unit after a Quebec boulevard name', function() {
+        var result = addresser.parseAddress("12 Boulevard René-Lévesque Unit 4, Montreal, QC H2W 1Y2");
+        expect(result.streetName).to.equal('Boulevard René-Lévesque');
+        expect(result.addressLine2).to.equal('Unit 4');
+    });
+
+    it('should keep the existing single-letter avenue format in Quebec', function() {
+        var result = addresser.parseAddress("125 Avenue A, Montreal, QC H2W 1Y2");
+        expect(result.streetName).to.equal('Ave A');
+    });
+
+    it('should still parse a trailing boulevard suffix in Quebec', function() {
+        var result = addresser.parseAddress("3908 St-Laurent Blvd, Montreal, QC H2W 1Y2");
+        expect(result.streetName).to.equal('St-laurent');
+        expect(result.streetSuffix).to.equal('Blvd');
+    });
+
     it('should parse a simple Canadian Address without zip Code', function() {
         var result = addresser.parseAddress("123 Main St, Toronto, ON");
         expect(result.streetNumber).to.equal("123");
