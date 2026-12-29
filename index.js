@@ -228,6 +228,11 @@ module.exports = {
           streetString = streetString.replace(re,"").trim(); // Carve off the line 2 data
         }
       }
+      // In Quebec, a street type before the name is not a suffix. Keep
+      // St in St-Laurent with the name, but leave Avenue A to reAveLetter.
+      var leadingStreetType = result.stateAbbreviation === 'QC' &&
+        /^\d+[a-z]?\s+(?:boul|boulevard|av|ave|avenue)\.?\s+\S.+/i.test(streetString);
+
       //Assume street address comes first and the rest is secondary address
       var reStreet = new RegExp('\.\*\\b(?:' + 
         Object.keys(usStreetTypes).join('|') + ')\\b\\.?' + 
@@ -242,7 +247,7 @@ module.exports = {
         result.streetNumber = countyRoadMatch[1];
         result.streetName = toTitleCase(countyRoadMatch[2]) + ' ' + countyRoadMatch[3].toUpperCase();
         result.addressLine1 = result.streetNumber + ' ' + result.streetName;
-      } else if (streetString.match(reAveLetter)) {
+      } else if (!leadingStreetType && streetString.match(reAveLetter)) {
         result.addressLine1 = streetString.match(reAveLetter)[0];
         streetString = streetString.replace(reAveLetter,"").trim(); // Carve off the first address line
         if (streetString && streetString.length > 0) {
@@ -274,7 +279,7 @@ module.exports = {
         }
         result.streetName = toTitleCase(result.streetName);
         result.addressLine1 = [result.streetNumber, result.streetName].join(" ");
-      } else if (streetString.match(reStreet)) {
+      } else if (!leadingStreetType && streetString.match(reStreet)) {
         result.addressLine1 = streetString.match(reStreet)[0];
         streetString = streetString.replace(reStreet,"").trim(); // Carve off the first address line
         if (streetString && streetString.length > 0) {
@@ -324,7 +329,7 @@ module.exports = {
       } else if (streetString.match(rePO)) {
         result.addressLine1 = streetString.match(rePO)[0];
         streetString = streetString.replace(rePO,"").trim(); // Carve off the first address line
-      } else if (streetString.match(reNoSuffix)) {
+      } else if (leadingStreetType || streetString.match(reNoSuffix)) {
         // Check for a line2 prefix followed by a single word. If found peel that off as addressLine2
         var reLine2 = new RegExp('\\s(' + usLine2String + ')\\.?\\s[a-zA-Z0-9_\-]+$','i');
         if (streetString.match(reLine2)) {
@@ -332,8 +337,7 @@ module.exports = {
           streetString = streetString.replace(reLine2,"").trim(); // Carve off the first address line
         }
         
-        result.addressLine1 = streetString.match(reNoSuffix)[0];
-        streetString = streetString.replace(reNoSuffix,"").trim(); // Carve off the first address line
+        result.addressLine1 = leadingStreetType ? streetString : streetString.match(reNoSuffix)[0];
         var streetParts = result.addressLine1.split(' ');
     
         // Assume type is last and number is first   
