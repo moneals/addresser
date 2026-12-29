@@ -2,6 +2,7 @@ var allStates = require('./data/states.json');
 var usStreetTypes = require('./data/us-street-types.json');
 var allCities = require('./data/cities.json');
 var usStates = require('./data/us-states.json');
+var caStates = require('./data/ca-states.json');
 var usCities = require('./data/us-cities.json');
 
 
@@ -34,6 +35,22 @@ function randomProperty (obj) {
   var keys = Object.keys(obj)
   return keys[ keys.length * Math.random() << 0];
 };
+
+// Only interpret a trailing CA as Canada after a province and postal code.
+// The postal code can be in a separate section from the province.
+function hasCanadianRegion(parts) {
+  if (parts.length < 2) return false;
+  var section = parts[parts.length - 2].trim();
+  var postalCode = section.match(/(?:^|\s)[A-Z]\d[A-Z] ?\d[A-Z]\d$/);
+  if (!postalCode) return false;
+
+  var province = section.slice(0, postalCode.index).trim();
+  if (!province && parts.length > 2) province = parts[parts.length - 3].trim();
+  var region = ' ' + province.toLowerCase();
+  return Object.keys(caStates).some(function(name) {
+    return region.endsWith(' ' + name) || region.endsWith(' ' + caStates[name].toLowerCase());
+  });
+}
 
 var usStreetDirectional = {
     north       : "N",
@@ -102,9 +119,10 @@ module.exports = {
     
     var result = {};
 
-    // Check if the last section contains country reference (Just supports US for now)
+    // Check if the last section contains a country reference.
     var countrySection = addressParts[addressParts.length-1].trim();
-    if (countrySection === 'US' || countrySection === 'USA' || countrySection === 'United States' || countrySection === 'Canada') {
+    if (countrySection === 'US' || countrySection === 'USA' || countrySection === 'United States' || countrySection === 'Canada' ||
+        (countrySection === 'CA' && hasCanadianRegion(addressParts))) {
       addressParts.splice(-1,1);
     }
     

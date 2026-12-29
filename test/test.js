@@ -962,6 +962,29 @@ describe('#parseAddress', function() {
         expect(result.hasOwnProperty("zipCodePlusFour")).to.equal(false);
     });
 
+    [
+        "3908 Boul St-Laurent, Montreal, QC H2W 1Y2",
+        "123 Main St, Toronto, ON M3K5K9",
+        "123 Main St, Toronto, Ontario, M3K 5K9"
+    ].forEach(function(address) {
+        it('should treat CA as Canada after a province and postal code in ' + address, function() {
+            expect(addresser.parseAddress(address + ", CA")).to.deep.equal(
+                addresser.parseAddress(address + ", Canada")
+            );
+        });
+    });
+
+    it('should not infer Canada from a postal code alone', function() {
+        var result = addresser.parseAddress("123 Main St, Example H2W 1Y2, CA");
+        expect(result.stateName).to.equal("California");
+    });
+
+    it('should keep CA as California after a city named Ontario', function() {
+        var result = addresser.parseAddress("123 Main St, Ontario, CA");
+        expect(result.stateName).to.equal("California");
+        expect(result.placeName).to.equal("Ontario");
+    });
+
     it('should parse a simple Canadian Address with Trailing Country', function() {
         var result = addresser.parseAddress("123 Main St, Toronto, ON M3K5K9, Canada");
         expect(result.streetNumber).to.equal("123");
