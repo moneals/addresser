@@ -1081,6 +1081,26 @@ describe('#parseAddress', function() {
         expect(result.zipCode).to.equal("48390");
         expect(result.hasOwnProperty("zipCodePlusFour")).to.equal(false);
     });
+    it('should keep a line 2 prefix that is part of a street name without a suffix', function() {
+        var result = addresser.parseAddress("115 Upper Glenway, Palmer Lake, CO 80133");
+        expect(result.streetNumber).to.equal("115");
+        expect(result.streetName).to.equal("Upper Glenway");
+        expect(result.addressLine1).to.equal("115 Upper Glenway");
+        expect(result.hasOwnProperty("addressLine2")).to.equal(false);
+        expect(result.placeName).to.equal("Palmer Lake");
+        expect(result.stateAbbreviation).to.equal("CO");
+        expect(result.zipCode).to.equal("80133");
+
+        result = addresser.parseAddress("115 Lower Glenway, Palmer Lake, CO 80133");
+        expect(result.streetName).to.equal("Lower Glenway");
+        expect(result.hasOwnProperty("addressLine2")).to.equal(false);
+    });
+    it('should still parse a trailing line 2 prefix on a street without a suffix', function() {
+        var result = addresser.parseAddress("115 Main Glenway Upper 2, Palmer Lake, CO 80133");
+        expect(result.streetName).to.equal("Main Glenway");
+        expect(result.addressLine1).to.equal("115 Main Glenway");
+        expect(result.addressLine2).to.equal("Upper 2");
+    });
 });
 
 describe('#randomCity', function() {
