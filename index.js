@@ -328,8 +328,14 @@ module.exports = {
         // Check for a line2 prefix followed by a single word. If found peel that off as addressLine2
         var reLine2 = new RegExp('\\s(' + usLine2String + ')\\.?\\s[a-zA-Z0-9_\-]+$','i');
         if (streetString.match(reLine2)) {
-          result.addressLine2 = streetString.match(reLine2)[0].trim();
-          streetString = streetString.replace(reLine2,"").trim(); // Carve off the first address line
+          var streetWithoutLine2 = streetString.replace(reLine2,"").trim();
+          // Only treat the trailing prefix as a second address line when a street
+          // name is still left (e.g. "115 Main Glenway Upper 2"). Otherwise the
+          // prefix is part of the street name itself (e.g. "115 Upper Glenway").
+          if (streetWithoutLine2.match(reNoSuffix)) {
+            result.addressLine2 = streetString.match(reLine2)[0].trim();
+            streetString = streetWithoutLine2; // Carve off the second address line
+          }
         }
         
         result.addressLine1 = streetString.match(reNoSuffix)[0];
